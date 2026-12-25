@@ -74,3 +74,39 @@ STAT 112 | 72
 Indexed "abstract": DCIT 201 OOP Notes
 Indexed "dcit": DCIT 201 OOP Notes, Semester Scores
 Abstract instantiation blocked: Cannot instantiate abstract class Document
+
+
+### Question 1: Encapsulation (`q1-encapsulation`)
+
+- **`private` vs. `readonly`:** `private` controls **visibility**—only code inside the declaring class can read or write the property. `readonly` controls **mutability** (write-once semantics)—a `readonly` property can only be initialized once (typically in the constructor) and cannot be reassigned afterward. A `public readonly` property can still be read from outside the class, whereas a `private` property cannot be accessed or modified outside the class at all.
+- **Why `$studentId` is `public readonly`:** A student ID (`22459513`) is an immutable identifier that callers should be able to read directly without risk of accidental or external reassignment after construction.
+- **Why `$scores` is `private`:** Course scores are mutable collection state that must obey validation rules (valid course-code format, score range, and no duplicate courses) and derived calculations (`getAverage()`, `getGrade()`). Keeping `$scores` `private` forces all updates through controlled methods instead of allowing arbitrary external writes.
+
+
+### Question 2: Inheritance (`q2-inheritance`)
+
+- **Why `SmartPhone` can use `$this->name` but not `$this->sku`:** `SmartPhone` extends `ElectronicItem`, which extends `Product`. In `Product`, `$name` is `protected`, so it is inherited and accessible inside subclasses along the inheritance chain. By contrast, `$sku` is `private` to `Product`, meaning it is scoped strictly to `Product` and cannot be read or written directly by `ElectronicItem` or `SmartPhone` (callers and subclasses must use `getSku()`).
+- **Overriding `final public function getSku()` in `FoodItem`:**
+  ```text
+  Fatal error: Cannot override final method Product::getSku() in .../q2-inheritance/FoodItem.php on line ...
+
+
+  ### Question 3: Polymorphism (`q3-polymorphism`)
+
+- **How `checkout()` produces different results without changing its code:** `checkout()` programs against the `PaymentMethod` interface rather than concrete payment classes. Inside its loop, it calls `$method->getFee($amount)`, `$method->getLabel()`, and `$method->pay($amount)`. At runtime, PHP resolves each call dynamically to the concrete class's implementation—so `CashPayment`, `CardPayment`, `MobileMoneyPayment`, and `BankTransferPayment` each compute their own fees, labels, and receipts while `checkout()` stays identical.
+- **What you would need to add for a gift voucher:**
+  - Create a new class (e.g., `GiftVoucherPayment.php`) implementing `PaymentMethod` with its own `pay()`, `getFee()`, and `getLabel()` logic (for example, voucher code validation and zero or capped fee).
+  - Include/require that class and pass a `GiftVoucherPayment` instance inside the `$methods` array in `index.php` (or caller code).
+- **What you would NOT need to change:**
+  - `PaymentMethod.php` (the interface contract)
+  - `checkout.php` (the polymorphic checkout loop and fee aggregation)
+  - Existing payment classes (`CashPayment.php`, `CardPayment.php`, `MobileMoneyPayment.php`, `BankTransferPayment.php`) and `Network.php`
+
+
+### Question 4: Abstraction (`q4-abstraction`)
+
+- **Why `export()` is `final` while `formatHeader()` and `formatRow()` are `abstract` (Template Method pattern):** `export()` defines the fixed export workflow/skeleton (ordering headers, rows, and footers or assembling the final output), so marking it `final` prevents subclasses from breaking the sequence or skipping required steps. `formatHeader()` and `formatRow()` are `abstract` because each concrete exporter/document format has its own layout rules (e.g., plain text vs. CSV/spreadsheet rows) and must supply its own implementation.
+- **Roles of interface, abstract class, and trait:**
+  - **Interface (e.g., `Indexable`):** Defines a pure behavioral contract ("can do") with no state; unrelated classes can implement multiple interfaces to participate in polymorphic APIs like `buildSearchIndex()`.
+  - **Abstract class (e.g., `Document`):** Defines an "is-a" base type with shared state/properties, concrete helpers (`summary()`), and abstract hooks (`getType()`, `wordCount()`, `render()`) that cannot be instantiated directly.
+  - **Trait:** Provides horizontal code reuse across classes without forcing single-inheritance coupling—useful for cross-cutting helpers (such as timestamp formatting, logging, or slug/keyword helpers) shared by classes that already extend different parents.
